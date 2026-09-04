@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nexus Tracker</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  :root{
+    --bg:#eef1f6;
+    --surface:#ffffff;
+    --surface-2:#f7f8fc;
+    --ink:#171b2b;
+    --ink-muted:#5f6579;
+    --ink-faint:#8b91a5;
+    --border:#dde1ea;
+    --border-strong:#c7cddb;
+    --primary:#2c4a7c;
+    --primary-ink:#ffffff;
+    --accent:#0f8b7d;
+    --accent-ink:#ffffff;
+    --danger:#c0392b;
+    --danger-bg:#fbe9e7;
+    --urgent:#c85a17;
+    --urgent-bg:#fdecdd;
+    --warn:#a9780a;
+    --warn-bg:#fbf1d8;
+    --good:#1f8f6f;
+    --good-bg:#e4f5ef;
+    --muted-bg:#eef0f5;
+    --shadow:0 1px 2px rgba(23,27,43,.06), 0 6px 20px -8px rgba(23,27,43,.12);
+    --radius:14px;
+    --font-display:'Manrope',system-ui,sans-serif;
+    --font-body:'IBM Plex Sans',system-ui,sans-serif;
+    --font-mono:'IBM Plex Mono',ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#12141f;
+      --surface:#1a1d2b;
+      --surface-2:#20233a;
+      --ink:#eef0f7;
+      --ink-muted:#a4a9bd;
+      --ink-faint:#6f7590;
+      --border:#2b3049;
+      --border-strong:#3a4062;
+      --primary:#7fa1e0;
+      --primary-ink:#0f1524;
+      --accent:#3fcab4;
+      --accent-ink:#08201c;
+      --danger:#ff8a7a;
+      --danger-bg:#3a1a18;
+      --urgent:#ffab6b;
+      --urgent-bg:#3a2413;
+      --warn:#e3c25c;
+      --warn-bg:#362c0f;
+      --good:#5fd7ae;
+      --good-bg:#0f2e26;
+      --muted-bg:#20233a;
+      --shadow:0 1px 2px rgba(0,0,0,.3), 0 12px 30px -10px rgba(0,0,0,.5);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#12141f;
+    --surface:#1a1d2b;
+    --surface-2:#20233a;
+    --ink:#eef0f7;
+    --ink-muted:#a4a9bd;
+    --ink-faint:#6f7590;
+    --border:#2b3049;
+    --border-strong:#3a4062;
+    --primary:#7fa1e0;
+    --primary-ink:#0f1524;
+    --accent:#3fcab4;
+    --accent-ink:#08201c;
+    --danger:#ff8a7a;
+    --danger-bg:#3a1a18;
+    --urgent:#ffab6b;
+    --urgent-bg:#3a2413;
+    --warn:#e3c25c;
+    --warn-bg:#362c0f;
+    --good:#5fd7ae;
+    --good-bg:#0f2e26;
+    --muted-bg:#20233a;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 12px 30px -10px rgba(0,0,0,.5);
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--font-body);
+    font-size:14.5px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{font-family:var(--font-display); text-wrap:balance; margin:0;}
+  .mono{font-family:var(--font-mono); font-variant-numeric:tabular-nums;}
+  button{font-family:inherit;}
+  :focus-visible{outline:2px solid var(--primary); outline-offset:2px;}
+
+  .app{max-width:1180px; margin:0 auto; padding:20px 20px 60px;}
+
+  /* ---------- Header ---------- */
+  .header{
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+    flex-wrap:wrap;
+    padding:18px 22px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    margin-bottom:18px;
+  }
+  .brand{display:flex; align-items:center; gap:12px;}
+  .brand-mark{
+    width:38px; height:38px; border-radius:10px;
+    background:linear-gradient(155deg, var(--primary), var(--accent));
+    display:flex; align-items:center; justify-content:center;
+    color:var(--primary-ink); font-family:var(--font-display); font-weight:800; font-size:15px;
+    flex:none;
+  }
+  .brand-text h1{font-size:19px; font-weight:800; letter-spacing:-.01em;}
+  .brand-text .sub{font-size:12px; color:var(--ink-muted); letter-spacing:.02em; text-transform:uppercase;}
+  .header-actions{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+
+  .live-pill{
+    display:flex; align-items:center; gap:7px;
+    font-size:12px; color:var(--ink-muted);
+    padding:6px 10px; border-radius:999px; background:var(--surface-2); border:1px solid var(--border);
+  }
+  .live-dot{width:7px; height:7px; border-radius:50%; background:var(--ink-faint); flex:none;}
+  .live-pill.on .live-dot{background:var(--good); animation:pulse 2.2s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb, var(--good) 55%, transparent);} 50%{box-shadow:0 0 0 5px transparent;}}
+  @media (prefers-reduced-motion: reduce){ .live-pill.on .live-dot{animation:none;} }
+
+  .btn{
+    appearance:none; border:1px solid var(--border-strong); background:var(--surface);
+    color:var(--ink); font-size:13px; font-weight:600; padding:8px 14px; border-radius:9px;
+    cursor:pointer; display:inline-flex; align-items:center; gap:6px; white-space:nowrap;
+    transition:filter .15s ease, transform .05s ease;
+  }
+  .btn:hover{filter:brightness(0.97);}
+  :root[data-theme="dark"] .btn:hover, @media (prefers-color-scheme:dark){ .btn:hover{filter:brightness(1.12);} }
+  .btn:active{transform:translateY(1px);}
+  .btn-primary{background:var(--primary); border-color:var(--primary); color:var(--primary-ink);}
+  .btn-accent{background:var(--accent); border-color:var(--accent); color:var(--accent-ink);}
+  .btn-ghost{background:transparent; border-color:transparent; color:var(--ink-muted); padding:6px 8px;}
+  .btn-ghost:hover{background:var(--surface-2); color:var(--ink);}
+  .btn-sm{padding:5px 10px; font-size:12px; border-radius:7px;}
+  .btn[disabled]{opacity:.55; cursor:default;}
+
+  /* ---------- Due soon rail ---------- */
+  .rail-section{margin-bottom:20px;}
+  .rail-heading{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:10px;}
+  .rail-heading h2{font-size:14px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-muted);}
+  .rail-heading .count{font-size:12px; color:var(--ink-faint);}
+  .rail{display:flex; gap:10px; overflow-x:auto; padding-bottom:4px; scrollbar-width:thin;}
+  .rail:empty{display:none;}
+  .rail-card{
+    flex:none; width:250px; background:var(--surface); border:1px solid var(--border);
+    border-left:4px solid var(--ink-faint); border-radius:11px; padding:12px 13px;
+    box-shadow:var(--shadow);
+  }
+  .rail-card.overdue{border-left-color:var(--danger);}
+  .rail-card.urgent{border-left-color:var(--urgent);}
+  .rail-card.soon{border-left-color:var(--warn);}
+  .rail-card .kind{font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-faint); font-weight:600;}
+  .rail-card .name{font-weight:700; font-size:13.5px; margin:3px 0 6px; font-family:var(--font-display);}
+  .rail-empty{
+    color:var(--ink-faint); font-size:13px; padding:16px; text-align:center;
+    background:var(--surface-2); border:1px dashed var(--border-strong); border-radius:11px; width:100%;
+  }
+
+  .chip{
+    display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:600;
+    padding:3px 8px; border-radius:999px; font-family:var(--font-mono);
+  }
+  .chip.overdue{background:var(--danger-bg); color:var(--danger);}
+  .chip.urgent{background:var(--urgent-bg); color:var(--urgent);}
+  .chip.soon{background:var(--warn-bg); color:var(--warn);}
+  .chip.upcoming{background:var(--muted-bg); color:var(--ink-muted);}
+  .chip.none{background:var(--muted-bg); color:var(--ink-faint);}
+
+  .status-pill{
+    display:inline-flex; align-items:center; font-size:11px; font-weight:600; padding:3px 9px;
+    border-radius:999px; background:var(--muted-bg); color:var(--ink-muted); text-transform:capitalize;
+  }
+  .status-pill.st-won, .status-pill.st-active{background:var(--good-bg); color:var(--good);}
+  .status-pill.st-lost, .status-pill.st-paused{background:var(--muted-bg); color:var(--ink-faint);}
+  .status-pill.st-follow-up{background:var(--warn-bg); color:var(--warn);}
+  .status-pill.st-contacted{background:var(--muted-bg); color:var(--ink-muted);}
+  .status-pill.st-new{background:var(--primary); color:var(--primary-ink);}
+
+  /* ---------- Panels ---------- */
+  .panels{display:grid; grid-template-columns:1fr 1fr; gap:18px;}
+  @media (max-width:880px){ .panels{grid-template-columns:1fr;} }
+
+  .panel{
+    background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+    box-shadow:var(--shadow); display:flex; flex-direction:column; min-width:0;
+  }
+  .panel-head{
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:16px 18px; border-bottom:1px solid var(--border);
+  }
+  .panel-head h2{font-size:16px;}
+  .panel-head .hint{font-size:12px; color:var(--ink-faint); font-weight:500; margin-top:2px;}
+  .panel-toolbar{display:flex; gap:8px; padding:12px 18px; border-bottom:1px solid var(--border); flex-wrap:wrap; align-items:center;}
+  .search{
+    flex:1 1 140px; min-width:120px; border:1px solid var(--border-strong); background:var(--surface-2);
+    border-radius:8px; padding:7px 10px; font-size:12.5px; color:var(--ink);
+  }
+  .filter-chips{display:flex; gap:6px; flex-wrap:wrap;}
+  .filter-chip{
+    border:1px solid var(--border-strong); background:var(--surface-2); color:var(--ink-muted);
+    font-size:11.5px; font-weight:600; padding:5px 10px; border-radius:999px; cursor:pointer;
+  }
+  .filter-chip.active{background:var(--primary); border-color:var(--primary); color:var(--primary-ink);}
+
+  .list{display:flex; flex-direction:column; gap:10px; padding:14px 18px 18px; overflow-y:auto; max-height:560px;}
+
+  .card{
+    border:1px solid var(--border); border-radius:11px; padding:12px 13px; background:var(--surface-2);
+  }
+  .card-top{display:flex; align-items:flex-start; justify-content:space-between; gap:8px;}
+  .card-title{font-family:var(--font-display); font-weight:700; font-size:14.5px;}
+  .card-sub{font-size:12px; color:var(--ink-muted); margin-top:2px;}
+  .card-notes{font-size:12.5px; color:var(--ink-muted); margin-top:8px; white-space:pre-wrap; overflow-wrap:anywhere;}
+  .card-meta{display:flex; flex-wrap:wrap; gap:8px 14px; margin-top:9px; font-size:12px; color:var(--ink-muted);}
+  .card-meta .m-label{color:var(--ink-faint); margin-right:4px;}
+  .card-foot{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:11px; flex-wrap:wrap;}
+  .card-foot-left{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .card-actions{display:flex; gap:4px;}
+  .icon-btn{
+    border:1px solid var(--border-strong); background:var(--surface); color:var(--ink-muted);
+    width:26px; height:26px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center;
+    cursor:pointer; font-size:13px; line-height:1;
+  }
+  .icon-btn:hover{color:var(--ink); background:var(--surface-2);}
+
+  .empty-state{
+    text-align:center; padding:34px 18px; color:var(--ink-muted);
+  }
+  .empty-state .glyph{font-size:26px; margin-bottom:8px; opacity:.7;}
+  .empty-state p{margin:4px 0 14px; font-size:13px;}
+
+  /* ---------- Modal ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(10,12,20,.5); backdrop-filter:blur(2px);
+    display:flex; align-items:center; justify-content:center; padding:20px; z-index:50;
+  }
+  .overlay[hidden]{display:none;}
+  .modal{
+    background:var(--surface); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow);
+    width:100%; max-width:460px; max-height:90vh; overflow-y:auto; padding:22px;
+  }
+  .modal h3{font-size:16.5px; margin-bottom:14px;}
+  .field{display:flex; flex-direction:column; gap:5px; margin-bottom:12px;}
+  .field label{font-size:12px; font-weight:600; color:var(--ink-muted);}
+  .field input, .field select, .field textarea{
+    border:1px solid var(--border-strong); border-radius:8px; padding:8px 10px; font-size:13.5px;
+    background:var(--surface-2); color:var(--ink); font-family:inherit; width:100%;
+  }
+  .field textarea{resize:vertical; min-height:64px;}
+  .field-row{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .modal-actions{display:flex; justify-content:flex-end; gap:8px; margin-top:16px;}
+
+  .banner{
+    display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+    background:var(--warn-bg); color:var(--warn); border:1px solid color-mix(in srgb, var(--warn) 35%, transparent);
+    border-radius:11px; padding:10px 14px; font-size:12.5px; margin-bottom:16px;
+  }
+  .banner strong{font-weight:700;}
+
+  .footer-note{text-align:center; font-size:11.5px; color:var(--ink-faint); margin-top:26px;}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <header class="header">
+    <div class="brand">
+      <div class="brand-mark">AN</div>
+      <div class="brand-text">
+        <h1>Nexus Tracker</h1>
+        <div class="sub">AMTechNexus &middot; Leads &amp; Payments</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="live-pill" id="livePill"><span class="live-dot"></span><span id="liveLabel">Connecting&hellip;</span></span>
+      <button class="btn" id="notifBtn" type="button">Enable reminders</button>
+    </div>
+  </header>
+
+  <div id="connBanner" class="banner" hidden>
+    <span><strong>Can&#39;t reach the server right now.</strong> Changes won&#39;t save until the connection comes back &mdash; this page keeps retrying automatically.</span>
+  </div>
+
+  <section class="rail-section">
+    <div class="rail-heading">
+      <h2>Due soon</h2>
+      <span class="count" id="railCount"></span>
+    </div>
+    <div class="rail" id="rail"></div>
+  </section>
+
+  <div class="panels">
+
+    <section class="panel" aria-label="Leads">
+      <div class="panel-head">
+        <div>
+          <h2>Leads</h2>
+          <div class="hint">Follow-up reminders fire 1 day and 1 hour before</div>
+        </div>
+        <button class="btn btn-primary btn-sm" id="addLeadBtn" type="button">+ Add lead</button>
+      </div>
+      <div class="panel-toolbar">
+        <input class="search" id="leadSearch" type="text" placeholder="Search business or contact&hellip;">
+        <div class="filter-chips" id="leadFilters"></div>
+      </div>
+      <div class="list" id="leadList"></div>
+    </section>
+
+    <section class="panel" aria-label="Payments">
+      <div class="panel-head">
+        <div>
+          <h2>Payments</h2>
+          <div class="hint">Monthly &amp; yearly dues, reminded the same way</div>
+        </div>
+        <button class="btn btn-accent btn-sm" id="addPaymentBtn" type="button">+ Add payment</button>
+      </div>
+      <div class="panel-toolbar">
+        <input class="search" id="paySearch" type="text" placeholder="Search client&hellip;">
+        <div class="filter-chips" id="payFilters"></div>
+      </div>
+      <div class="list" id="payList"></div>
+    </section>
+
+  </div>
+
+  <p class="footer-note">Data is shared with your team through this site&#39;s own server &mdash; anyone with this link sees the same board, refreshed every few seconds.</p>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="modal" id="modalBox"></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var leads = [];
+  var payments = [];
+  var leadFilter = "all";
+  var payFilter = "all";
+  var leadQuery = "";
+  var payQuery = "";
+  var POLL_MS = 5000;
+
+  var LEAD_STATUSES = [
+    {v:"new", l:"New"},
+    {v:"contacted", l:"Contacted"},
+    {v:"follow-up", l:"Follow-up"},
+    {v:"won", l:"Won"},
+    {v:"lost", l:"Lost"}
+  ];
+  var PAY_STATUSES = [
+    {v:"active", l:"Active"},
+    {v:"paused", l:"Paused"}
+  ];
+
+  function $(sel, root){ return (root||document).querySelector(sel); }
+  function $all(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); }
+  function esc(s){
+    return String(s==null?"":s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function nowIso(){ return new Date().toISOString(); }
+  function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+
+  function toLocalInputValue(iso){
+    if(!iso) return "";
+    var d = new Date(iso);
+    if(isNaN(d)) return "";
+    var pad = function(n){ return String(n).padStart(2,"0"); };
+    return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes());
+  }
+  function fromLocalInputValue(val){
+    if(!val) return "";
+    var d = new Date(val);
+    if(isNaN(d)) return "";
+    return d.toISOString();
+  }
+  function toLocalDateValue(iso){
+    if(!iso) return "";
+    var d = new Date(iso);
+    if(isNaN(d)) return "";
+    var pad = function(n){ return String(n).padStart(2,"0"); };
+    return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+  }
+  function fromLocalDateValue(val, hh, mm){
+    if(!val) return "";
+    var d = new Date(val+"T"+(hh||"09")+":"+(mm||"00"));
+    if(isNaN(d)) return "";
+    return d.toISOString();
+  }
+
+  function humanizeDuration(ms){
+    ms = Math.max(0, Math.abs(ms));
+    var min = Math.round(ms/60000);
+    if(min < 1) return "<1m";
+    if(min < 60) return min+"m";
+    var hrs = Math.floor(min/60), remM = min%60;
+    if(hrs < 24) return remM ? hrs+"h "+remM+"m" : hrs+"h";
+    var days = Math.floor(hrs/24), remH = hrs%24;
+    return remH ? days+"d "+remH+"h" : days+"d";
+  }
+
+  function urgencyOf(dateStr){
+    if(!dateStr) return {bucket:"none", ms:Infinity, text:"No date set"};
+    var d = new Date(dateStr);
+    if(isNaN(d)) return {bucket:"none", ms:Infinity, text:"No date set"};
+    var ms = d.getTime() - Date.now();
+    if(ms < 0) return {bucket:"overdue", ms:ms, text:"Overdue " + humanizeDuration(ms)};
+    if(ms <= 3600000) return {bucket:"urgent", ms:ms, text:"Due in " + humanizeDuration(ms)};
+    if(ms <= 86400000) return {bucket:"soon", ms:ms, text:"Due in " + humanizeDuration(ms)};
+    return {bucket:"upcoming", ms:ms, text:"Due " + d.toLocaleDateString(undefined,{month:"short",day:"numeric"})};
+  }
+
+  /* ---------------- rendering ---------------- */
+
+  function statusClass(s){ return "st-"+String(s||"").toLowerCase(); }
+
+  function renderRail(){
+    var items = [];
+    leads.forEach(function(l){
+      var u = urgencyOf(l.followUpAt);
+      if(u.bucket==="overdue"||u.bucket==="urgent"||u.bucket==="soon"){
+        items.push({kind:"Lead follow-up", name:l.businessName||"Untitled lead", u:u});
+      }
+    });
+    payments.forEach(function(p){
+      var u = urgencyOf(p.nextDueDate);
+      if(u.bucket==="overdue"||u.bucket==="urgent"||u.bucket==="soon"){
+        items.push({kind:"Payment due", name:p.clientName||"Untitled client", u:u});
+      }
+    });
+    items.sort(function(a,b){ return a.u.ms - b.u.ms; });
+
+    var rail = $("#rail");
+    $("#railCount").textContent = items.length ? (items.length+" need attention") : "";
+    if(!items.length){
+      rail.innerHTML = '<div class="rail-empty">Nothing overdue or due within 24 hours. Nice.</div>';
+      return;
+    }
+    rail.innerHTML = items.slice(0,10).map(function(it){
+      return '<div class="rail-card '+it.u.bucket+'">'+
+        '<div class="kind">'+esc(it.kind)+'</div>'+
+        '<div class="name">'+esc(it.name)+'</div>'+
+        '<span class="chip '+it.u.bucket+'">'+esc(it.u.text)+'</span>'+
+      '</div>';
+    }).join("");
+  }
+
+  function renderFilters(){
+    var lf = $("#leadFilters");
+    lf.innerHTML = ['<button class="filter-chip'+(leadFilter==="all"?" active":"")+'" data-f="all">All</button>']
+      .concat(LEAD_STATUSES.map(function(s){
+        return '<button class="filter-chip'+(leadFilter===s.v?" active":"")+'" data-f="'+s.v+'">'+esc(s.l)+'</button>';
+      })).join("");
+    $all(".filter-chip", lf).forEach(function(btn){
+      btn.addEventListener("click", function(){ leadFilter = btn.getAttribute("data-f"); renderLeads(); renderFilters(); });
+    });
+
+    var pf = $("#payFilters");
+    pf.innerHTML = ['<button class="filter-chip'+(payFilter==="all"?" active":"")+'" data-f="all">All</button>']
+      .concat(PAY_STATUSES.map(function(s){
+        return '<button class="filter-chip'+(payFilter===s.v?" active":"")+'" data-f="'+s.v+'">'+esc(s.l)+'</button>';
+      })).join("");
+    $all(".filter-chip", pf).forEach(function(btn){
+      btn.addEventListener("click", function(){ payFilter = btn.getAttribute("data-f"); renderPayments(); renderFilters(); });
+    });
+  }
+
+  function renderLeads(){
+    var list = $("#leadList");
+    var rows = leads.filter(function(l){
+      if(leadFilter!=="all" && l.status!==leadFilter) return false;
+      if(leadQuery){
+        var hay = ((l.businessName||"")+" "+(l.contactName||"")+" "+(l.email||"")).toLowerCase();
+        if(hay.indexOf(leadQuery.toLowerCase())===-1) return false;
+      }
+      return true;
+    });
+    if(!rows.length){
+      list.innerHTML = '<div class="empty-state"><div class="glyph">&#128203;</div>'+
+        '<div><strong>No leads yet</strong></div>'+
+        '<p>Add a business to start tracking follow-ups.</p>'+
+        '<button class="btn btn-primary btn-sm" id="emptyAddLead" type="button">+ Add lead</button></div>';
+      var b = $("#emptyAddLead"); if(b) b.addEventListener("click", function(){ openLeadModal(); });
+      return;
+    }
+    list.innerHTML = rows.map(function(l){
+      var u = urgencyOf(l.followUpAt);
+      var contactBits = [];
+      if(l.contactName) contactBits.push(esc(l.contactName));
+      if(l.email) contactBits.push('<a href="mailto:'+esc(l.email)+'" style="color:inherit">'+esc(l.email)+'</a>');
+      if(l.phone) contactBits.push(esc(l.phone));
+      return '<div class="card" data-id="'+l.id+'">'+
+        '<div class="card-top">'+
+          '<div><div class="card-title">'+esc(l.businessName||"Untitled lead")+'</div>'+
+          (contactBits.length ? '<div class="card-sub">'+contactBits.join(" &middot; ")+'</div>' : '')+
+          '</div>'+
+          '<span class="status-pill '+statusClass(l.status)+'">'+esc((LEAD_STATUSES.find(function(s){return s.v===l.status;})||{l:l.status||"new"}).l)+'</span>'+
+        '</div>'+
+        (l.notes ? '<div class="card-notes">'+esc(l.notes)+'</div>' : '')+
+        '<div class="card-meta">'+
+          (l.assignedTo ? '<span><span class="m-label">Owner</span>'+esc(l.assignedTo)+'</span>' : '')+
+          (l.followUpAt ? '<span class="mono"><span class="m-label">Follow up</span>'+new Date(l.followUpAt).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+'</span>' : '')+
+        '</div>'+
+        '<div class="card-foot">'+
+          '<div class="card-foot-left">'+
+            '<span class="chip '+u.bucket+'">'+esc(u.text)+'</span>'+
+          '</div>'+
+          '<div class="card-actions">'+
+            (l.followUpAt ? '<button class="icon-btn" title="Push follow-up +1 day" data-act="snooze-day" data-id="'+l.id+'">+1d</button>' : '')+
+            (l.followUpAt ? '<button class="icon-btn" title="Push follow-up +1 hour" data-act="snooze-hour" data-id="'+l.id+'">+1h</button>' : '')+
+            '<button class="icon-btn" title="Edit" data-act="edit-lead" data-id="'+l.id+'">&#9998;</button>'+
+            '<button class="icon-btn" title="Delete" data-act="del-lead" data-id="'+l.id+'">&#128465;</button>'+
+          '</div>'+
+        '</div>'+
+      '</div>';
+    }).join("");
+  }
+
+  function renderPayments(){
+    var list = $("#payList");
+    var rows = payments.filter(function(p){
+      if(payFilter!=="all" && p.status!==payFilter) return false;
+      if(payQuery){
+        var hay = (p.clientName||"").toLowerCase();
+        if(hay.indexOf(payQuery.toLowerCase())===-1) return false;
+      }
+      return true;
+    });
+    if(!rows.length){
+      list.innerHTML = '<div class="empty-state"><div class="glyph">&#128179;</div>'+
+        '<div><strong>No payments yet</strong></div>'+
+        '<p>Add a client to start tracking recurring dues.</p>'+
+        '<button class="btn btn-accent btn-sm" id="emptyAddPay" type="button">+ Add payment</button></div>';
+      var b = $("#emptyAddPay"); if(b) b.addEventListener("click", function(){ openPaymentModal(); });
+      return;
+    }
+    var fmtMoney = function(p){
+      var n = Number(p.amount)||0;
+      try{ return n.toLocaleString(undefined,{style:"currency",currency:p.currency||"USD"}); }
+      catch(e){ return (p.currency||"USD")+" "+n.toFixed(2); }
+    };
+    list.innerHTML = rows.map(function(p){
+      var u = urgencyOf(p.nextDueDate);
+      return '<div class="card" data-id="'+p.id+'">'+
+        '<div class="card-top">'+
+          '<div><div class="card-title">'+esc(p.clientName||"Untitled client")+'</div>'+
+          '<div class="card-sub mono">'+fmtMoney(p)+' &middot; '+esc(p.frequency||"monthly")+'</div>'+
+          '</div>'+
+          '<span class="status-pill '+statusClass(p.status)+'">'+esc((PAY_STATUSES.find(function(s){return s.v===p.status;})||{l:p.status||"active"}).l)+'</span>'+
+        '</div>'+
+        (p.notes ? '<div class="card-notes">'+esc(p.notes)+'</div>' : '')+
+        '<div class="card-meta">'+
+          (p.assignedTo ? '<span><span class="m-label">Owner</span>'+esc(p.assignedTo)+'</span>' : '')+
+          (p.nextDueDate ? '<span class="mono"><span class="m-label">Next due</span>'+new Date(p.nextDueDate).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})+'</span>' : '')+
+          (p.lastPaidAt ? '<span class="mono"><span class="m-label">Last paid</span>'+new Date(p.lastPaidAt).toLocaleDateString(undefined,{month:"short",day:"numeric"})+'</span>' : '')+
+        '</div>'+
+        '<div class="card-foot">'+
+          '<div class="card-foot-left">'+
+            '<span class="chip '+u.bucket+'">'+esc(u.text)+'</span>'+
+          '</div>'+
+          '<div class="card-actions">'+
+            '<button class="icon-btn" title="Mark paid, schedule next due date" data-act="mark-paid" data-id="'+p.id+'" style="width:auto; padding:0 8px;">Mark paid</button>'+
+            '<button class="icon-btn" title="Edit" data-act="edit-pay" data-id="'+p.id+'">&#9998;</button>'+
+            '<button class="icon-btn" title="Delete" data-act="del-pay" data-id="'+p.id+'">&#128465;</button>'+
+          '</div>'+
+        '</div>'+
+      '</div>';
+    }).join("");
+  }
+
+  function renderAll(){
+    renderRail();
+    renderLeads();
+    renderPayments();
+    updateTitleBadge();
+  }
+
+  /* ---------------- modals ---------------- */
+
+  function closeModal(){
+    $("#overlay").hidden = true;
+    $("#modalBox").innerHTML = "";
+  }
+  $("#overlay").addEventListener("click", function(e){ if(e.target.id==="overlay") closeModal(); });
+  document.addEventListener("keydown", function(e){ if(e.key==="Escape") closeModal(); });
+
+  function openLeadModal(lead){
+    var isEdit = !!lead;
+    lead = lead || {status:"new"};
+    var box = $("#modalBox");
+    box.innerHTML =
+      '<h3>'+(isEdit?"Edit lead":"Add lead")+'</h3>'+
+      '<form id="leadForm">'+
+        '<div class="field"><label>Business name</label><input required name="businessName" value="'+esc(lead.businessName||"")+'"></div>'+
+        '<div class="field-row">'+
+          '<div class="field"><label>Contact name</label><input name="contactName" value="'+esc(lead.contactName||"")+'"></div>'+
+          '<div class="field"><label>Phone</label><input name="phone" value="'+esc(lead.phone||"")+'"></div>'+
+        '</div>'+
+        '<div class="field"><label>Contact email</label><input type="email" name="email" value="'+esc(lead.email||"")+'"></div>'+
+        '<div class="field-row">'+
+          '<div class="field"><label>Status</label><select name="status">'+
+            LEAD_STATUSES.map(function(s){ return '<option value="'+s.v+'"'+(lead.status===s.v?" selected":"")+'>'+s.l+'</option>'; }).join("")+
+          '</select></div>'+
+          '<div class="field"><label>Owner</label><input name="assignedTo" value="'+esc(lead.assignedTo||"")+'" placeholder="Who&#39;s on it"></div>'+
+        '</div>'+
+        '<div class="field"><label>Next follow-up (reminds 1 day &amp; 1 hour before)</label><input type="datetime-local" name="followUpAt" value="'+esc(toLocalInputValue(lead.followUpAt))+'"></div>'+
+        '<div class="field"><label>Notes</label><textarea name="notes" placeholder="What&#39;s the story so far?">'+esc(lead.notes||"")+'</textarea></div>'+
+        '<div class="modal-actions">'+
+          '<button type="button" class="btn" id="cancelLead">Cancel</button>'+
+          '<button type="submit" class="btn btn-primary">'+(isEdit?"Save changes":"Add lead")+'</button>'+
+        '</div>'+
+      '</form>';
+    $("#overlay").hidden = false;
+    $("#cancelLead").addEventListener("click", closeModal);
+    $("#leadForm").addEventListener("submit", function(e){
+      e.preventDefault();
+      var fd = new FormData(e.target);
+      var data = {
+        businessName: (fd.get("businessName")||"").trim(),
+        contactName: (fd.get("contactName")||"").trim(),
+        phone: (fd.get("phone")||"").trim(),
+        email: (fd.get("email")||"").trim(),
+        status: fd.get("status")||"new",
+        assignedTo: (fd.get("assignedTo")||"").trim(),
+        followUpAt: fromLocalInputValue(fd.get("followUpAt")),
+        notes: (fd.get("notes")||"").trim()
+      };
+      if(!data.businessName) return;
+      saveLead(data, isEdit ? lead.id : null);
+      closeModal();
+    });
+  }
+
+  function openPaymentModal(payment){
+    var isEdit = !!payment;
+    payment = payment || {status:"active", frequency:"monthly", currency:"USD"};
+    var box = $("#modalBox");
+    box.innerHTML =
+      '<h3>'+(isEdit?"Edit payment":"Add payment")+'</h3>'+
+      '<form id="payForm">'+
+        '<div class="field"><label>Client / business name</label><input required name="clientName" value="'+esc(payment.clientName||"")+'"></div>'+
+        '<div class="field-row">'+
+          '<div class="field"><label>Amount</label><input required type="number" step="0.01" min="0" name="amount" value="'+esc(payment.amount!=null?payment.amount:"")+'"></div>'+
+          '<div class="field"><label>Currency</label><input name="currency" value="'+esc(payment.currency||"USD")+'" maxlength="6" style="text-transform:uppercase"></div>'+
+        '</div>'+
+        '<div class="field-row">'+
+          '<div class="field"><label>Frequency</label><select name="frequency">'+
+            '<option value="monthly"'+(payment.frequency==="monthly"?" selected":"")+'>Monthly</option>'+
+            '<option value="yearly"'+(payment.frequency==="yearly"?" selected":"")+'>Yearly</option>'+
+            '<option value="one-time"'+(payment.frequency==="one-time"?" selected":"")+'>One-time</option>'+
+          '</select></div>'+
+          '<div class="field"><label>Status</label><select name="status">'+
+            PAY_STATUSES.map(function(s){ return '<option value="'+s.v+'"'+(payment.status===s.v?" selected":"")+'>'+s.l+'</option>'; }).join("")+
+          '</select></div>'+
+        '</div>'+
+        '<div class="field-row">'+
+          '<div class="field"><label>Next due date (reminds 1 day &amp; 1 hour before)</label><input type="date" name="nextDueDate" value="'+esc(toLocalDateValue(payment.nextDueDate))+'"></div>'+
+          '<div class="field"><label>Owner</label><input name="assignedTo" value="'+esc(payment.assignedTo||"")+'" placeholder="Who&#39;s on it"></div>'+
+        '</div>'+
+        '<div class="field"><label>Notes</label><textarea name="notes" placeholder="Invoice details, plan, etc.">'+esc(payment.notes||"")+'</textarea></div>'+
+        '<div class="modal-actions">'+
+          '<button type="button" class="btn" id="cancelPay">Cancel</button>'+
+          '<button type="submit" class="btn btn-accent">'+(isEdit?"Save changes":"Add payment")+'</button>'+
+        '</div>'+
+      '</form>';
+    $("#overlay").hidden = false;
+    $("#cancelPay").addEventListener("click", closeModal);
+    $("#payForm").addEventListener("submit", function(e){
+      e.preventDefault();
+      var fd = new FormData(e.target);
+      var data = {
+        clientName: (fd.get("clientName")||"").trim(),
+        amount: Number(fd.get("amount"))||0,
+        currency: ((fd.get("currency")||"USD").trim().toUpperCase())||"USD",
+        frequency: fd.get("frequency")||"monthly",
+        status: fd.get("status")||"active",
+        assignedTo: (fd.get("assignedTo")||"").trim(),
+        nextDueDate: fromLocalDateValue(fd.get("nextDueDate"), "09", "00"),
+        notes: (fd.get("notes")||"").trim()
+      };
+      if(!data.clientName) return;
+      savePayment(data, isEdit ? payment.id : null);
+      closeModal();
+    });
+  }
+
+  /* ---------------- data ops (server-backed) ---------------- */
+
+  function applyState(state){
+    leads = (state && state.leads) || [];
+    payments = (state && state.payments) || [];
+    renderAll();
+  }
+
+  function mutate(collection, op, id, data){
+    return fetch("/api/state", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({collection: collection, op: op, id: id, data: data})
+    }).then(function(r){
+      if(!r.ok) throw new Error("Request failed: "+r.status);
+      return r.json();
+    }).then(function(state){
+      applyState(state);
+      setLive(true, "Live");
+      $("#connBanner").hidden = true;
+    }).catch(function(e){
+      setLive(false, "Offline");
+      $("#connBanner").hidden = false;
+      alert("Could not save your change — check your connection and try again.");
+    });
+  }
+
+  function saveLead(data, id){
+    mutate("leads", id ? "update" : "create", id, data);
+  }
+  function savePayment(data, id){
+    mutate("payments", id ? "update" : "create", id, data);
+  }
+  function deleteLead(id){ mutate("leads", "delete", id); }
+  function deletePayment(id){ mutate("payments", "delete", id); }
+
+  function snoozeLead(lead, ms){
+    if(!lead.followUpAt) return;
+    var base = new Date(lead.followUpAt).getTime();
+    var next = new Date(base + ms).toISOString();
+    mutate("leads", "update", lead.id, {followUpAt: next});
+  }
+
+  function markPaid(p){
+    var cur = p.nextDueDate ? new Date(p.nextDueDate) : new Date();
+    var next = new Date(cur.getTime());
+    var patch = {lastPaidAt: nowIso()};
+    if(p.frequency==="monthly"){ next.setMonth(next.getMonth()+1); patch.nextDueDate = next.toISOString(); }
+    else if(p.frequency==="yearly"){ next.setFullYear(next.getFullYear()+1); patch.nextDueDate = next.toISOString(); }
+    else { patch.status = "paused"; }
+    mutate("payments", "update", p.id, patch);
+  }
+
+  /* ---------------- events (delegated) ---------------- */
+
+  $("#addLeadBtn").addEventListener("click", function(){ openLeadModal(); });
+  $("#addPaymentBtn").addEventListener("click", function(){ openPaymentModal(); });
+
+  $("#leadSearch").addEventListener("input", function(e){ leadQuery = e.target.value; renderLeads(); });
+  $("#paySearch").addEventListener("input", function(e){ payQuery = e.target.value; renderPayments(); });
+
+  $("#leadList").addEventListener("click", function(e){
+    var btn = e.target.closest("[data-act]");
+    if(!btn) return;
+    var id = btn.getAttribute("data-id");
+    var lead = leads.find(function(l){ return l.id===id; });
+    if(!lead) return;
+    var act = btn.getAttribute("data-act");
+    if(act==="edit-lead") openLeadModal(lead);
+    else if(act==="del-lead"){ if(confirm('Delete lead "'+(lead.businessName||"this lead")+'"?')) deleteLead(id); }
+    else if(act==="snooze-day") snoozeLead(lead, 86400000);
+    else if(act==="snooze-hour") snoozeLead(lead, 3600000);
+  });
+
+  $("#payList").addEventListener("click", function(e){
+    var btn = e.target.closest("[data-act]");
+    if(!btn) return;
+    var id = btn.getAttribute("data-id");
+    var p = payments.find(function(x){ return x.id===id; });
+    if(!p) return;
+    var act = btn.getAttribute("data-act");
+    if(act==="edit-pay") openPaymentModal(p);
+    else if(act==="del-pay"){ if(confirm('Delete payment for "'+(p.clientName||"this client")+'"?')) deletePayment(id); }
+    else if(act==="mark-paid") markPaid(p);
+  });
+
+  /* ---------------- reminders ---------------- */
+
+  function updateTitleBadge(){
+    var urgent = leads.filter(function(l){ var u=urgencyOf(l.followUpAt); return u.bucket==="overdue"||u.bucket==="urgent"||u.bucket==="soon"; }).length +
+                 payments.filter(function(p){ var u=urgencyOf(p.nextDueDate); return u.bucket==="overdue"||u.bucket==="urgent"||u.bucket==="soon"; }).length;
+    document.title = urgent>0 ? "("+urgent+") Nexus Tracker" : "Nexus Tracker";
+  }
+
+  function fireNotification(title, body){
+    try{
+      if("Notification" in window && Notification.permission==="granted"){
+        new Notification(title, {body: body});
+      }
+    }catch(e){}
+  }
+
+  function maybeNotify(id, dateStr, ms, threshold, key, title, body){
+    if(ms>0 && ms<=threshold){
+      var flag = "nexus-notif:"+id+":"+dateStr+":"+key;
+      if(!lsGet(flag)){
+        lsSet(flag, "1");
+        fireNotification(title, body);
+      }
+    }
+  }
+
+  function checkReminders(){
+    leads.forEach(function(l){
+      if(!l.followUpAt) return;
+      var ms = new Date(l.followUpAt).getTime() - Date.now();
+      maybeNotify("lead:"+l.id, l.followUpAt, ms, 86400000, "24h", "Follow-up tomorrow", (l.businessName||"A lead")+" is due for follow-up tomorrow.");
+      maybeNotify("lead:"+l.id, l.followUpAt, ms, 3600000, "1h", "Follow-up in an hour", (l.businessName||"A lead")+" is due for follow-up within the hour.");
+    });
+    payments.forEach(function(p){
+      if(!p.nextDueDate) return;
+      var ms = new Date(p.nextDueDate).getTime() - Date.now();
+      maybeNotify("pay:"+p.id, p.nextDueDate, ms, 86400000, "24h", "Payment due tomorrow", (p.clientName||"A client")+" payment is due tomorrow.");
+      maybeNotify("pay:"+p.id, p.nextDueDate, ms, 3600000, "1h", "Payment due in an hour", (p.clientName||"A client")+" payment is due within the hour.");
+    });
+  }
+
+  function updateNotifBtn(){
+    var btn = $("#notifBtn");
+    if(!("Notification" in window)){
+      btn.textContent = "Reminders unsupported here";
+      btn.disabled = true;
+      return;
+    }
+    if(Notification.permission==="granted"){
+      btn.textContent = "Reminders enabled";
+      btn.disabled = true;
+    } else if(Notification.permission==="denied"){
+      btn.textContent = "Reminders blocked";
+      btn.disabled = true;
+    } else {
+      btn.textContent = "Enable reminders";
+      btn.disabled = false;
+    }
+  }
+
+  $("#notifBtn").addEventListener("click", function(){
+    try{
+      if(!("Notification" in window)){ updateNotifBtn(); return; }
+      Notification.requestPermission().then(function(){ updateNotifBtn(); }).catch(function(){ updateNotifBtn(); });
+    }catch(e){ updateNotifBtn(); }
+  });
+  updateNotifBtn();
+
+  /* ---------------- boot / polling ---------------- */
+
+  function setLive(on, label){
+    var pill = $("#livePill");
+    pill.classList.toggle("on", !!on);
+    $("#liveLabel").textContent = label;
+  }
+
+  function poll(){
+    fetch("/api/state", {cache:"no-store"}).then(function(r){
+      if(!r.ok) throw new Error("Request failed: "+r.status);
+      return r.json();
+    }).then(function(state){
+      applyState(state);
+      checkReminders();
+      setLive(true, "Live");
+      $("#connBanner").hidden = true;
+    }).catch(function(e){
+      setLive(false, "Offline");
+      $("#connBanner").hidden = false;
+    });
+  }
+
+  renderFilters();
+  poll();
+  setInterval(poll, POLL_MS);
+})();
+</script>
+</body>
+</html>

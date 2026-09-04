@@ -1,0 +1,12 @@
+{
+  "name": "nexus-tracker",
+  "private": true,
+  "version": "1.0.0",
+  "description": "AMTechNexus lead and payment tracker with reminders, hosted on Netlify Functions + Blobs",
+  "dependencies": {
+    "@netlify/blobs": "^8"
+  },
+  "devDependencies": {
+    "@netlify/functions": "^3"
+  }
+}
