@@ -624,10 +624,10 @@
           '<div class="field"><label>Status</label><select name="status">'+
             LEAD_STATUSES.map(function(s){ return '<option value="'+s.v+'"'+(lead.status===s.v?" selected":"")+'>'+s.l+'</option>'; }).join("")+
           '</select></div>'+
-          '<div class="field"><label>Owner</label><input name="assignedTo" value="'+esc(lead.assignedTo||"")+'" placeholder="Who's on it"></div>'+
+          '<div class="field"><label>Owner</label><input name="assignedTo" value="'+esc(lead.assignedTo||"")+'" placeholder="Who&#39;s on it"></div>'+
         '</div>'+
         '<div class="field"><label>Next follow-up (reminds 1 day &amp; 1 hour before)</label><input type="datetime-local" name="followUpAt" value="'+esc(toLocalInputValue(lead.followUpAt))+'"></div>'+
-        '<div class="field"><label>Notes</label><textarea name="notes" placeholder="What's the story so far?">'+esc(lead.notes||"")+'</textarea></div>'+
+        '<div class="field"><label>Notes</label><textarea name="notes" placeholder="What&#39;s the story so far?">'+esc(lead.notes||"")+'</textarea></div>'+
         '<div class="modal-actions">'+
           '<button type="button" class="btn" id="cancelLead">Cancel</button>'+
           '<button type="submit" class="btn btn-primary">'+(isEdit?"Save changes":"Add lead")+'</button>'+
@@ -678,7 +678,7 @@
         '</div>'+
         '<div class="field-row">'+
           '<div class="field"><label>Next due date (reminds 1 day &amp; 1 hour before)</label><input type="date" name="nextDueDate" value="'+esc(toLocalDateValue(payment.nextDueDate))+'"></div>'+
-          '<div class="field"><label>Owner</label><input name="assignedTo" value="'+esc(payment.assignedTo||"")+'" placeholder="Who's on it"></div>'+
+          '<div class="field"><label>Owner</label><input name="assignedTo" value="'+esc(payment.assignedTo||"")+'" placeholder="Who&#39;s on it"></div>'+
         '</div>'+
         '<div class="field"><label>Notes</label><textarea name="notes" placeholder="Invoice details, plan, etc.">'+esc(payment.notes||"")+'</textarea></div>'+
         '<div class="modal-actions">'+
