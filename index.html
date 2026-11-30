@@ -244,6 +244,11 @@
     font-size:11.5px; font-weight:600; padding:5px 10px; border-radius:999px; cursor:pointer;
   }
   .filter-chip.active{background:var(--primary); border-color:var(--primary); color:var(--primary-ink);}
+  .owner-pick{
+    flex:none; border:1px solid var(--border-strong); background:var(--surface-2); color:var(--ink);
+    font-size:11.5px; font-weight:600; padding:5px 8px; border-radius:999px; cursor:pointer;
+    font-family:var(--font-body);
+  }
 
   .list{display:flex; flex-direction:column; gap:10px; padding:14px 18px 18px; overflow-y:auto; max-height:560px;}
 
@@ -489,6 +494,11 @@
       </div>
       <div class="panel-toolbar">
         <input class="search" id="leadSearch" type="text" placeholder="Search business or contact&hellip;">
+        <select class="owner-pick" id="leadOwnerPick" aria-label="Filter by owner">
+          <option value="">Everyone</option>
+          <option value="Ganesh">Ganesh</option>
+          <option value="Arun">Arun</option>
+        </select>
         <div class="filter-chips" id="leadFilters"></div>
       </div>
       <div class="list" id="leadList"></div>
@@ -504,6 +514,11 @@
       </div>
       <div class="panel-toolbar">
         <input class="search" id="paySearch" type="text" placeholder="Search client&hellip;">
+        <select class="owner-pick" id="payOwnerPick" aria-label="Filter by owner">
+          <option value="">Everyone</option>
+          <option value="Ganesh">Ganesh</option>
+          <option value="Arun">Arun</option>
+        </select>
         <div class="filter-chips" id="payFilters"></div>
       </div>
       <div class="list" id="payList"></div>
@@ -553,6 +568,7 @@
   var payments = [];
   var leadFilter = "all";
   var payFilter = "all";
+  var ownerFilter = "";
   var leadQuery = "";
   var payQuery = "";
 
@@ -608,6 +624,7 @@
   }
 
   function isClosedLead(l){ return l.status==="won" || l.status==="lost"; }
+  function ownerOk(x){ return !ownerFilter || x.assignedTo===ownerFilter; }
   function phoneDigits(p){ return String(p||"").replace(/\D/g,""); }
   function telHref(p){ return "tel:"+String(p||"").replace(/[^\d+]/g,""); }
   function waHref(p){ var d = phoneDigits(p); return d ? "https://wa.me/"+d : ""; }
@@ -715,13 +732,14 @@
   function renderRail(){
     var items = [];
     leads.forEach(function(l){
-      if(isClosedLead(l)) return;
+      if(isClosedLead(l) || !ownerOk(l)) return;
       var u = urgencyOf(l.followUpAt);
       if(u.bucket==="overdue"||u.bucket==="urgent"||u.bucket==="soon"){
         items.push({kind:"Lead follow-up", name:l.businessName||"Untitled lead", u:u, lid:l.id});
       }
     });
     payments.forEach(function(p){
+      if(!ownerOk(p)) return;
       var u = urgencyOf(p.nextDueDate);
       if(u.bucket==="overdue"||u.bucket==="urgent"||u.bucket==="soon"){
         items.push({kind:"Payment due", name:p.clientName||"Untitled client", u:u});
@@ -768,6 +786,7 @@
     var list = $("#leadList");
     var rows = leads.filter(function(l){
       if(isClosedLead(l)) return false;
+      if(!ownerOk(l)) return false;
       if(leadFilter!=="all" && l.status!==leadFilter) return false;
       if(leadQuery){
         var hay = ((l.businessName||"")+" "+(l.contactName||"")+" "+(l.email||"")).toLowerCase();
@@ -831,8 +850,8 @@
 
   function renderClosed(){
     var byRecent = function(a,b){ return new Date(b.updatedAt||0)-new Date(a.updatedAt||0); };
-    var won = leads.filter(function(l){ return l.status==="won"; }).sort(byRecent);
-    var lost = leads.filter(function(l){ return l.status==="lost"; }).sort(byRecent);
+    var won = leads.filter(function(l){ return l.status==="won" && ownerOk(l); }).sort(byRecent);
+    var lost = leads.filter(function(l){ return l.status==="lost" && ownerOk(l); }).sort(byRecent);
     $("#wonCount").textContent = won.length;
     $("#lostCount").textContent = lost.length;
     $("#wonList").innerHTML = won.length ? won.map(leadCardHtml).join("") : '<div class="fu-empty">No won leads yet.</div>';
@@ -842,6 +861,7 @@
   function renderPayments(){
     var list = $("#payList");
     var rows = payments.filter(function(p){
+      if(!ownerOk(p)) return false;
       if(payFilter!=="all" && p.status!==payFilter) return false;
       if(payQuery){
         var hay = (p.clientName||"").toLowerCase();
@@ -900,9 +920,9 @@
     renderPayments();
     renderClosed();
     updateTitleBadge();
-    $("#segLeadCount").textContent = leads.filter(function(l){ return !isClosedLead(l); }).length;
-    $("#segPayCount").textContent = payments.length;
-    $("#segClosedCount").textContent = leads.filter(isClosedLead).length;
+    $("#segLeadCount").textContent = leads.filter(function(l){ return !isClosedLead(l) && ownerOk(l); }).length;
+    $("#segPayCount").textContent = payments.filter(ownerOk).length;
+    $("#segClosedCount").textContent = leads.filter(function(l){ return isClosedLead(l) && ownerOk(l); }).length;
     refreshSheetIfOpen();
     handleHashOpen();
   }
@@ -1238,6 +1258,15 @@
 
   $("#leadSearch").addEventListener("input", function(e){ leadQuery = e.target.value; renderLeads(); });
   $("#paySearch").addEventListener("input", function(e){ payQuery = e.target.value; renderPayments(); });
+
+  function setOwnerFilter(v){
+    ownerFilter = v;
+    $("#leadOwnerPick").value = v;
+    $("#payOwnerPick").value = v;
+    renderAll();
+  }
+  $("#leadOwnerPick").addEventListener("change", function(e){ setOwnerFilter(e.target.value); });
+  $("#payOwnerPick").addEventListener("change", function(e){ setOwnerFilter(e.target.value); });
 
   function leadListClick(e){
     var btn = e.target.closest("[data-act]");
