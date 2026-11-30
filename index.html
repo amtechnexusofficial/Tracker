@@ -625,24 +625,36 @@
 
   /* ---------------- voice input ---------------- */
 
-  var activeRec = null;
-  var activeMicBtn = null;
+  var dictation = null;  /* {rec, btn, input, wantStop} */
+
+  function stopDictation(){
+    if(!dictation) return;
+    dictation.wantStop = true;
+    try{ dictation.rec.stop(); }catch(e){}
+  }
 
   function dictateInto(input, btn){
     var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     if(!SpeechRec){ alert("Voice input isn't supported in this browser — type it in instead."); return; }
-    if(activeRec){
-      if(activeMicBtn===btn){ try{activeRec.stop();}catch(e){} return; }
-      try{activeRec.stop();}catch(e){}
+    if(dictation){
+      var sameBtn = dictation.btn===btn;
+      stopDictation();
+      if(sameBtn) return;
     }
     var rec = new SpeechRec();
     rec.lang = navigator.language || "en-IN";
+    rec.continuous = true;
     rec.interimResults = true;
     rec.maxAlternatives = 1;
+    var session = {rec:rec, btn:btn, input:input, wantStop:false};
+    dictation = session;
     var base = input.value;
     var finalT = "";
-    activeRec = rec;
-    activeMicBtn = btn;
+    function finish(){
+      btn.classList.remove("recording");
+      if(dictation===session) dictation = null;
+      input.dispatchEvent(new Event("input", {bubbles:true}));
+    }
     rec.onstart = function(){ btn.classList.add("recording"); };
     rec.onresult = function(e){
       var interim = "";
@@ -656,14 +668,18 @@
     rec.onerror = function(e){
       if(e.error==="not-allowed" || e.error==="service-not-allowed"){
         alert("Microphone access was blocked — allow mic permission to dictate.");
+        session.wantStop = true;
       }
     };
     rec.onend = function(){
-      btn.classList.remove("recording");
-      if(activeRec===rec){ activeRec=null; activeMicBtn=null; }
-      input.dispatchEvent(new Event("input", {bubbles:true}));
+      if(session.wantStop){ finish(); return; }
+      /* browser ended the session on a pause/timeout — keep listening until the user taps the mic again */
+      setTimeout(function(){
+        if(session.wantStop){ finish(); return; }
+        try{ rec.start(); }catch(e){ finish(); }
+      }, 80);
     };
-    try{ rec.start(); }catch(e){}
+    try{ rec.start(); }catch(e){ finish(); }
   }
 
   function humanizeDuration(ms){
