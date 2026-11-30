@@ -18,6 +18,7 @@ type Lead = {
 type Payment = {
   id: string;
   clientName: string;
+  phone: string;
   amount: number;
   currency: string;
   frequency: string;
