@@ -199,15 +199,19 @@
     border-radius:999px; background:var(--muted-bg); color:var(--ink-muted);
     font-size:11px; font-weight:600; font-family:var(--font-body);
   }
+  .status-wrap::before{
+    content:""; position:absolute; right:20px; top:4px; bottom:4px; width:1px;
+    background:currentColor; opacity:.3; pointer-events:none;
+  }
   .status-wrap::after{
-    content:""; position:absolute; right:8px; top:50%; width:5px; height:5px;
-    margin-top:-4px; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor;
-    transform:rotate(45deg); pointer-events:none; opacity:.85;
+    content:""; position:absolute; right:7px; top:50%; width:6px; height:6px;
+    margin-top:-5px; border-right:2px solid currentColor; border-bottom:2px solid currentColor;
+    transform:rotate(45deg); pointer-events:none;
   }
   .status-pick{
     -webkit-appearance:none; appearance:none; border:none; background:transparent;
     color:inherit; font:inherit; text-transform:capitalize; cursor:pointer;
-    padding:3px 20px 3px 9px; border-radius:999px; outline:none;
+    padding:4px 26px 4px 10px; border-radius:999px; outline:none;
   }
   .status-wrap.st-won{background:var(--good-bg); color:var(--good);}
   .status-wrap.st-lost{background:var(--muted-bg); color:var(--ink-faint);}
@@ -855,8 +859,8 @@
     }
     var fmtMoney = function(p){
       var n = Number(p.amount)||0;
-      try{ return n.toLocaleString(undefined,{style:"currency",currency:p.currency||"USD"}); }
-      catch(e){ return (p.currency||"USD")+" "+n.toFixed(2); }
+      try{ return n.toLocaleString(undefined,{style:"currency",currency:p.currency||"INR"}); }
+      catch(e){ return (p.currency||"INR")+" "+n.toFixed(2); }
     };
     list.innerHTML = rows.map(function(p){
       var u = urgencyOf(p.nextDueDate);
@@ -966,7 +970,7 @@
 
   function openPaymentModal(payment){
     var isEdit = !!payment;
-    payment = payment || {status:"active", frequency:"monthly", currency:"USD"};
+    payment = payment || {status:"active", frequency:"monthly", currency:"INR"};
     var box = $("#modalBox");
     box.innerHTML =
       '<h3>'+(isEdit?"Edit payment":"Add payment")+'</h3>'+
@@ -977,7 +981,7 @@
         '</div>'+
         '<div class="field-row">'+
           '<div class="field"><label>Amount</label><input required type="number" step="0.01" min="0" name="amount" value="'+esc(payment.amount!=null?payment.amount:"")+'"></div>'+
-          '<div class="field"><label>Currency</label><input name="currency" value="'+esc(payment.currency||"USD")+'" maxlength="6" style="text-transform:uppercase"></div>'+
+          '<div class="field"><label>Currency</label><input name="currency" value="'+esc(payment.currency||"INR")+'" maxlength="6" style="text-transform:uppercase"></div>'+
         '</div>'+
         '<div class="field-row">'+
           '<div class="field"><label>Frequency</label><select name="frequency">'+
@@ -1008,7 +1012,7 @@
         clientName: (fd.get("clientName")||"").trim(),
         phone: (fd.get("phone")||"").trim(),
         amount: Number(fd.get("amount"))||0,
-        currency: ((fd.get("currency")||"USD").trim().toUpperCase())||"USD",
+        currency: ((fd.get("currency")||"INR").trim().toUpperCase())||"INR",
         frequency: fd.get("frequency")||"monthly",
         status: fd.get("status")||"active",
         assignedTo: (fd.get("assignedTo")||"").trim(),
