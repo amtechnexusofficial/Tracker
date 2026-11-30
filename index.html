@@ -194,6 +194,27 @@
   .status-pill.st-contacted{background:var(--muted-bg); color:var(--ink-muted);}
   .status-pill.st-new{background:var(--primary); color:var(--primary-ink);}
 
+  .status-wrap{
+    position:relative; display:inline-flex; align-items:center; flex:none;
+    border-radius:999px; background:var(--muted-bg); color:var(--ink-muted);
+    font-size:11px; font-weight:600; font-family:var(--font-body);
+  }
+  .status-wrap::after{
+    content:""; position:absolute; right:8px; top:50%; width:5px; height:5px;
+    margin-top:-4px; border-right:1.5px solid currentColor; border-bottom:1.5px solid currentColor;
+    transform:rotate(45deg); pointer-events:none; opacity:.85;
+  }
+  .status-pick{
+    -webkit-appearance:none; appearance:none; border:none; background:transparent;
+    color:inherit; font:inherit; text-transform:capitalize; cursor:pointer;
+    padding:3px 20px 3px 9px; border-radius:999px; outline:none;
+  }
+  .status-wrap.st-won{background:var(--good-bg); color:var(--good);}
+  .status-wrap.st-lost{background:var(--muted-bg); color:var(--ink-faint);}
+  .status-wrap.st-follow-up{background:var(--warn-bg); color:var(--warn);}
+  .status-wrap.st-contacted{background:var(--muted-bg); color:var(--ink-muted);}
+  .status-wrap.st-new{background:var(--primary); color:var(--primary-ink);}
+
   /* ---------- Panels ---------- */
   .panels{display:grid; grid-template-columns:1fr 1fr; gap:18px;}
   @media (max-width:880px){ .panels{grid-template-columns:1fr;} }
@@ -759,7 +780,9 @@
           '<div><div class="card-title">'+esc(l.businessName||"Untitled lead")+'</div>'+
           (contactBits.length ? '<div class="card-sub">'+contactBits.join(" &middot; ")+'</div>' : '')+
           '</div>'+
-          '<span class="status-pill '+statusClass(l.status)+'">'+esc((LEAD_STATUSES.find(function(s){return s.v===l.status;})||{l:l.status||"new"}).l)+'</span>'+
+          '<span class="status-wrap '+statusClass(l.status)+'"><select class="status-pick" data-id="'+l.id+'" aria-label="Lead status">'+
+            LEAD_STATUSES.map(function(s){ return '<option value="'+s.v+'"'+(l.status===s.v?" selected":"")+'>'+s.l+'</option>'; }).join("")+
+          '</select></span>'+
         '</div>'+
         (l.notes ? '<div class="card-notes">'+esc(l.notes)+'</div>' : '')+
         (lastFu ? '<div class="last-fu">'+
@@ -1209,7 +1232,7 @@
       else if(act==="snooze-hour") snoozeLead(lead, 3600000);
       return;
     }
-    if(e.target.closest("a")) return;
+    if(e.target.closest("a") || e.target.closest(".status-pick")) return;
     var card = e.target.closest(".card[data-id]");
     if(card){
       var tapped = leads.find(function(l){ return l.id===card.getAttribute("data-id"); });
@@ -1219,6 +1242,16 @@
   $("#leadList").addEventListener("click", leadListClick);
   $("#wonList").addEventListener("click", leadListClick);
   $("#lostList").addEventListener("click", leadListClick);
+
+  function leadListChange(e){
+    var sel = e.target.closest("select.status-pick");
+    if(!sel) return;
+    var lead = leads.find(function(l){ return l.id===sel.getAttribute("data-id"); });
+    if(lead) setLeadStatus(lead, sel.value);
+  }
+  $("#leadList").addEventListener("change", leadListChange);
+  $("#wonList").addEventListener("change", leadListChange);
+  $("#lostList").addEventListener("change", leadListChange);
 
   $("#rail").addEventListener("click", function(e){
     var card = e.target.closest("[data-lid]");
