@@ -23,7 +23,7 @@ type Payment = {
 };
 
 type State = { leads: Lead[]; payments: Payment[] };
-type ReminderLog = { soon: Record<string, number>; digest: string };
+type ReminderLog = { soon: Record<string, number>; digestLeads: string; digestPays: string };
 
 const LEADS_CHAT = "-5582407353";
 const PAYMENTS_CHAT = "-5081395940";
@@ -95,16 +95,16 @@ async function tgSend(chatId: string, text: string, keyboard?: Keyboard): Promis
   if (!r.ok) throw new Error(`Telegram sendMessage failed ${r.status}: ${await r.text()}`);
 }
 
-function leadPing(l: Lead, overdue: boolean): string {
-  let s = overdue ? "‼️ <b>Lead follow-up OVERDUE</b>\n" : "⏰ <b>Lead follow-up due within 1 hour</b>\n";
+function leadPing(l: Lead): string {
+  let s = "⏰ <b>Lead follow-up due within 1 hour</b>\n";
   s += personBlock(l.businessName, l.contactName, l.phone);
   s += `\n🗓 ${fmtWhen(new Date(l.followUpAt).getTime())} IST`;
   if (l.assignedTo) s += ` · Owner: ${esc(l.assignedTo)}`;
   return s;
 }
 
-function payPing(p: Payment, overdue: boolean): string {
-  let s = overdue ? "‼️ <b>Payment OVERDUE</b>\n" : "⏰ <b>Payment due within 1 hour</b>\n";
+function payPing(p: Payment): string {
+  let s = "⏰ <b>Payment due within 1 hour</b>\n";
   s += personBlock(p.clientName, "", p.phone);
   if (p.amount != null) s += `\n💰 ${esc(p.currency || "INR")} ${esc(p.amount)}`;
   s += `\n🗓 ${fmtWhen(new Date(p.nextDueDate).getTime())} IST`;
@@ -134,7 +134,12 @@ function digestText(title: string, overdue: DigestItem[], today: DigestItem[]): 
 export default async () => {
   const store = getStore({ name: "nexus-tracker", consistency: "strong" });
   const state = ((await store.get("state", { type: "json" })) as State | null) || { leads: [], payments: [] };
-  const log = ((await store.get("reminder-log", { type: "json" })) as ReminderLog | null) || { soon: {}, digest: "" };
+  const raw = ((await store.get("reminder-log", { type: "json" })) as Record<string, unknown> | null) || {};
+  const log: ReminderLog = {
+    soon: (raw.soon as Record<string, number>) || {},
+    digestLeads: (raw.digestLeads as string) || (raw.digest as string) || "",
+    digestPays: (raw.digestPays as string) || (raw.digest as string) || "",
+  };
 
   const now = Date.now();
   const sent: string[] = [];
@@ -144,43 +149,39 @@ export default async () => {
   for (const l of leads) {
     if (l.status === "won" || l.status === "lost" || !l.followUpAt) continue;
     const t = new Date(l.followUpAt).getTime();
-    if (isNaN(t) || t - now > SOON_MS) continue;
+    if (isNaN(t) || t < now || t - now > SOON_MS) continue; /* overdue items are covered by the morning digest only */
     const key = `lead:${l.id}:${l.followUpAt}`;
     if (log.soon[key]) continue;
-    const kb = waRow(l.businessName, l.phone);
-    await tgSend(LEADS_CHAT, leadPing(l, t < now), kb ? [kb] : undefined);
-    log.soon[key] = now;
-    sent.push(key);
+    try {
+      const kb = waRow(l.businessName, l.phone);
+      await tgSend(LEADS_CHAT, leadPing(l), kb ? [kb] : undefined);
+      log.soon[key] = now;
+      sent.push(key);
+    } catch (e) { console.error("lead ping failed", l.id, e); }
   }
 
   for (const p of payments) {
     if (p.status === "paused" || !p.nextDueDate) continue;
     const t = new Date(p.nextDueDate).getTime();
-    if (isNaN(t) || t - now > SOON_MS) continue;
+    if (isNaN(t) || t < now || t - now > SOON_MS) continue;
     const key = `pay:${p.id}:${p.nextDueDate}`;
     if (log.soon[key]) continue;
-    const kb = waRow(p.clientName, p.phone);
-    await tgSend(PAYMENTS_CHAT, payPing(p, t < now), kb ? [kb] : undefined);
-    log.soon[key] = now;
-    sent.push(key);
+    try {
+      const kb = waRow(p.clientName, p.phone);
+      await tgSend(PAYMENTS_CHAT, payPing(p), kb ? [kb] : undefined);
+      log.soon[key] = now;
+      sent.push(key);
+    } catch (e) { console.error("payment ping failed", p.id, e); }
   }
 
   const istNow = new Date(now + IST_OFFSET_MS);
   const dayKey = istNow.toISOString().slice(0, 10);
-  if (istNow.getUTCHours() === DIGEST_HOUR_IST && log.digest !== dayKey) {
+  if (istNow.getUTCHours() === DIGEST_HOUR_IST) {
     const byDue = (a: DigestItem, b: DigestItem) => a.dueMs - b.dueMs;
     const buckets = (items: DigestItem[]) => ({
       overdue: items.filter((x) => x.dueMs < now).sort(byDue),
       today: items.filter((x) => x.dueMs >= now && istDay(x.dueMs) === dayKey).sort(byDue),
     });
-    const sendDigest = async (chatId: string, title: string, items: DigestItem[]) => {
-      const { overdue, today } = buckets(items);
-      if (!overdue.length && !today.length) return;
-      const kb: Keyboard = [...overdue, ...today]
-        .filter((x) => digits(x.phone)).slice(0, 8).map((x) => waRow(x.name, x.phone)!);
-      await tgSend(chatId, digestText(title, overdue, today), kb.length ? kb : undefined);
-    };
-
     const valid = (ms: number) => !isNaN(ms);
     const leadItems: DigestItem[] = leads
       .filter((l) => l.status !== "won" && l.status !== "lost" && l.followUpAt && valid(new Date(l.followUpAt).getTime()))
@@ -197,11 +198,22 @@ export default async () => {
         extra: p.amount != null ? `${p.currency || "INR"} ${p.amount}` : "",
       }));
 
-    const hadLeadDigest = leadItems.some((x) => x.dueMs < now || istDay(x.dueMs) === dayKey);
-    const hadPayDigest = payItems.some((x) => x.dueMs < now || istDay(x.dueMs) === dayKey);
-    if (hadLeadDigest) { await sendDigest(LEADS_CHAT, "Lead reminders", leadItems); sent.push("digest:leads"); }
-    if (hadPayDigest) { await sendDigest(PAYMENTS_CHAT, "Payment reminders", payItems); sent.push("digest:payments"); }
-    log.digest = dayKey;
+    const sendDigest = async (chatId: string, title: string, items: DigestItem[]) => {
+      const { overdue, today } = buckets(items);
+      if (!overdue.length && !today.length) return;
+      const kb: Keyboard = [...overdue, ...today]
+        .filter((x) => digits(x.phone)).slice(0, 8).map((x) => waRow(x.name, x.phone)!);
+      await tgSend(chatId, digestText(title, overdue, today), kb.length ? kb : undefined);
+    };
+
+    if (log.digestLeads !== dayKey && leadItems.some((x) => x.dueMs < now || istDay(x.dueMs) === dayKey)) {
+      try { await sendDigest(LEADS_CHAT, "Lead reminders", leadItems); log.digestLeads = dayKey; sent.push("digest:leads"); }
+      catch (e) { console.error("leads digest failed", e); }
+    }
+    if (log.digestPays !== dayKey && payItems.some((x) => x.dueMs < now || istDay(x.dueMs) === dayKey)) {
+      try { await sendDigest(PAYMENTS_CHAT, "Payment reminders", payItems); log.digestPays = dayKey; sent.push("digest:payments"); }
+      catch (e) { console.error("payments digest failed", e); }
+    }
   }
 
   for (const k of Object.keys(log.soon)) {
