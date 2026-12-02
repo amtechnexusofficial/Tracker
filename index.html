@@ -646,7 +646,8 @@
 
   /* ---------------- voice input ---------------- */
 
-  var dictation = null;  /* {rec, btn, input, wantStop} */
+  var dictation = null;  /* {rec, btn, input, wantStop, live, deadTimer} */
+  var dictateFails = 0, lastDictateFail = 0;
 
   function stopDictation(){
     if(!dictation) return;
@@ -662,22 +663,57 @@
       stopDictation();
       if(sameBtn) return;
     }
+    startDictation(input, btn);
+  }
+
+  function startDictation(input, btn){
+    var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     var rec = new SpeechRec();
     rec.lang = navigator.language || "en-IN";
     rec.continuous = true;
     rec.interimResults = true;
     rec.maxAlternatives = 1;
-    var session = {rec:rec, btn:btn, input:input, wantStop:false};
+    var session = {rec:rec, btn:btn, input:input, wantStop:false, live:false, deadTimer:null, resultTimer:null, gotResult:false};
     dictation = session;
     var base = input.value;
     var finalT = "";
     function finish(){
-      btn.classList.remove("recording");
+      if(session.deadTimer) clearTimeout(session.deadTimer);
+      if(session.resultTimer) clearTimeout(session.resultTimer);
+      if(!dictation || dictation===session || dictation.btn!==btn) btn.classList.remove("recording");
       if(dictation===session) dictation = null;
       input.dispatchEvent(new Event("input", {bubbles:true}));
     }
-    rec.onstart = function(){ btn.classList.add("recording"); };
+    function armWatchdog(){
+      /* if the session never produces a single result it is a zombie
+         (an orphaned session can still be holding the mic) — rebuild it */
+      if(session.resultTimer) clearTimeout(session.resultTimer);
+      session.resultTimer = setTimeout(function(){
+        if(dictation===session && session.live && !session.gotResult) die();
+      }, 20000);
+    }
+    function die(){
+      /* session died silently (usually after switching apps) — if the page is
+         hidden we keep the intent and revive on return; if visible, rebuild now */
+      if(document.hidden) return;
+      var now = Date.now();
+      dictateFails = (now - lastDictateFail < 15000) ? dictateFails + 1 : 1;
+      lastDictateFail = now;
+      if(dictation===session) dictation = null;
+      try{ rec.abort(); }catch(e){}
+      if(dictateFails <= 3) startDictation(input, btn);
+      else { dictateFails = 0; finish(); }
+    }
+    rec.onstart = function(){
+      session.live = true;
+      if(session.deadTimer){ clearTimeout(session.deadTimer); session.deadTimer = null; }
+      btn.classList.add("recording");
+      armWatchdog();
+    };
     rec.onresult = function(e){
+      dictateFails = 0;
+      session.gotResult = true;
+      if(session.resultTimer){ clearTimeout(session.resultTimer); session.resultTimer = null; }
       var interim = "";
       for(var i=e.resultIndex;i<e.results.length;i++){
         if(e.results[i].isFinal) finalT += e.results[i][0].transcript;
@@ -685,23 +721,41 @@
       }
       var t = (finalT + interim).trim();
       input.value = base ? base.replace(/\s+$/,"") + (t ? " "+t : "") : t;
+      input.dispatchEvent(new Event("input", {bubbles:true}));
     };
     rec.onerror = function(e){
       if(e.error==="not-allowed" || e.error==="service-not-allowed"){
         alert("Microphone access was blocked — allow mic permission to dictate.");
         session.wantStop = true;
+      } else if(e.error==="audio-capture"){
+        alert("Couldn't capture audio — another app may be holding the microphone.");
+        session.wantStop = true;
       }
     };
     rec.onend = function(){
-      if(session.wantStop){ finish(); return; }
-      /* browser ended the session on a pause/timeout — keep listening until the user taps the mic again */
+      session.live = false;
+      if(session.wantStop || dictation!==session){ finish(); return; }
       setTimeout(function(){
-        if(session.wantStop){ finish(); return; }
-        try{ rec.start(); }catch(e){ finish(); }
+        if(session.wantStop || dictation!==session){ finish(); return; }
+        try{ rec.start(); }catch(e){ die(); return; }
+        /* if onstart never comes, the restart silently failed */
+        session.deadTimer = setTimeout(function(){ if(!session.live) die(); }, 1500);
       }, 80);
     };
     try{ rec.start(); }catch(e){ finish(); }
   }
+
+  /* when the app comes back to the foreground, rebuild any live dictation
+     session — browsers routinely kill recognition while backgrounded */
+  function reviveDictation(){
+    if(document.hidden || !dictation || dictation.wantStop) return;
+    var s = dictation;
+    dictation = null;
+    try{ s.rec.abort(); }catch(e){}
+    startDictation(s.input, s.btn);
+  }
+  document.addEventListener("visibilitychange", reviveDictation);
+  window.addEventListener("pageshow", reviveDictation);
 
   function humanizeDuration(ms){
     ms = Math.max(0, Math.abs(ms));
@@ -1172,10 +1226,11 @@
           '<h4>Follow-ups'+(fus.length?' ('+fus.length+')':'')+'</h4>'+
           '<form id="fuForm">'+
             '<div class="field">'+micWrap('<textarea name="text" required placeholder="Log what happened — e.g. Called, they asked for a quote by Friday"></textarea>')+'</div>'+
-            '<div style="display:flex;gap:8px;align-items:flex-end;">'+
+            '<div style="display:flex;gap:8px;">'+
               '<div class="field" style="flex:1;margin-bottom:0"><label>When</label><input type="datetime-local" name="at" value="'+toLocalInputValue(nowIso())+'"></div>'+
-              '<button class="btn btn-primary" type="submit" style="height:38px;flex:none">Add</button>'+
+              '<div class="field" style="flex:1;margin-bottom:0"><label>Next follow-up</label><input type="datetime-local" name="nextAt" value="'+esc(toLocalInputValue(lead.followUpAt))+'"></div>'+
             '</div>'+
+            '<button class="btn btn-primary" type="submit" style="margin-top:10px;width:100%">Add follow-up</button>'+
           '</form>'+
           '<div class="fu-list">'+
             (fus.length ? fus.map(function(f){
@@ -1216,7 +1271,8 @@
       var text = (fd.get("text")||"").trim();
       if(!text) return;
       var at = fromLocalInputValue(fd.get("at")) || nowIso();
-      addFollowup(lead, text, at).then(function(ok){
+      var nextAt = fromLocalInputValue(fd.get("nextAt")) || null;
+      addFollowup(lead, text, at, nextAt).then(function(ok){
         if(ok!==false){ sheetDirty = false; renderLeadSheet(); }
       });
     });
@@ -1227,11 +1283,12 @@
     db.collection("leads").doc(lead.id).update({status:status, updatedAt:nowIso()});
   }
 
-  function addFollowup(lead, text, atIso){
+  function addFollowup(lead, text, atIso, nextIso){
     if(!db) return Promise.resolve(false);
     var entry = {id:"fu"+Date.now().toString(36)+Math.random().toString(36).slice(2,7), at:atIso||nowIso(), text:text};
-    var next = (lead.followups||[]).concat([entry]);
-    return Promise.resolve(db.collection("leads").doc(lead.id).update({followups:next, updatedAt:nowIso()}))
+    var data = {followups:(lead.followups||[]).concat([entry]), updatedAt:nowIso()};
+    if(nextIso && nextIso!==lead.followUpAt) data.followUpAt = nextIso;
+    return Promise.resolve(db.collection("leads").doc(lead.id).update(data))
       .then(function(){ return true; }, function(){ return false; });
   }
 
